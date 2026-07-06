@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>おつきみ</title>
+<style>
+  :root {
+    --sky: #1C2B4A;
+    --sky-deep: #16223C;
+    --card: #263A63;
+    --line: rgba(245, 239, 225, 0.18);
+    --ink: #F5EFE1;
+    --ink-dim: rgba(245, 239, 225, 0.62);
+    --moon: #F2D98D;
+    --moon-deep: #E4C46A;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: linear-gradient(180deg, var(--sky-deep) 0%, var(--sky) 55%, #223458 100%);
+    color: var(--ink);
+    font-family: "Hiragino Maru Gothic ProN", "ヒラギノ丸ゴ ProN W4", "BIZ UDGothic", "Yu Gothic UI", sans-serif;
+    min-height: 100vh;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  header { text-align: center; margin-bottom: 20px; }
+  h1 { font-size: 1.7rem; letter-spacing: 0.35em; text-indent: 0.35em; font-weight: 600; }
+  .subtitle { font-size: 0.78rem; color: var(--ink-dim); margin-top: 2px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 16px;
+    margin-bottom: 18px;
+  }
+  .card h2 { font-size: 0.85rem; color: var(--ink-dim); font-weight: 600; margin-bottom: 12px; letter-spacing: 0.1em; }
+
+  .month-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .year-dial {
+    flex: 1.3; display: flex; align-items: center;
+    background: var(--sky-deep);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .year-dial button {
+    background: none; border: none; color: var(--ink);
+    font-size: 1rem; font-family: inherit; cursor: pointer;
+    padding: 12px 14px; line-height: 1.6;
+  }
+  .year-dial button:active { background: rgba(245, 239, 225, 0.12); }
+  .year-dial .year-label {
+    flex: 1; text-align: center; font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .month-row select { flex: 1; width: auto; }
+  select, input[type="text"] {
+    width: 100%;
+    background: var(--sky-deep);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 1.05rem;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select { text-align: center; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.82rem; color: var(--ink-dim); margin-bottom: 4px; }
+  .field .yen-wrap { position: relative; }
+  .field .yen-wrap::after {
+    content: "円"; position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%); color: var(--ink-dim); font-size: 0.9rem;
+  }
+  input[type="text"] { padding-right: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+  input:focus, select:focus { outline: 2px solid var(--moon); outline-offset: 1px; }
+
+  .btn {
+    display: block; width: 100%;
+    background: var(--moon); color: var(--sky-deep);
+    border: none; border-radius: 14px;
+    padding: 14px; font-size: 1.05rem; font-weight: 700;
+    font-family: inherit; cursor: pointer; letter-spacing: 0.2em; text-indent: 0.2em;
+  }
+  .btn:active { background: var(--moon-deep); }
+  .btn-sub {
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--line);
+    font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em; text-indent: 0;
+    padding: 11px;
+  }
+
+  #resultCard { text-align: center; display: none; }
+  #moonBox { margin: 4px auto 6px; width: 150px; height: 150px; }
+  .result-month { font-size: 0.85rem; color: var(--ink-dim); }
+  .result-diff { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .result-label { font-size: 0.95rem; color: var(--ink-dim); letter-spacing: 0.2em; text-indent: 0.2em; }
+  .result-detail { font-size: 0.8rem; color: var(--ink-dim); margin-top: 8px; }
+
+  #history .empty { color: var(--ink-dim); font-size: 0.85rem; text-align: center; padding: 8px 0; }
+  .h-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 4px; border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .h-row:last-child { border-bottom: none; }
+  .h-moon { flex: 0 0 34px; height: 34px; }
+  .h-main { flex: 1; min-width: 0; }
+  .h-month { font-size: 0.82rem; color: var(--ink-dim); }
+  .h-diff { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .h-sub { font-size: 0.72rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  .h-del {
+    flex: 0 0 auto; background: none; border: none; color: var(--ink-dim);
+    font-size: 0.75rem; font-family: inherit; padding: 8px; cursor: pointer;
+  }
+
+  .backup-row { display: flex; gap: 8px; }
+  .backup-row .btn { flex: 1; }
+  .note { font-size: 0.72rem; color: var(--ink-dim); margin-top: 10px; text-align: center; }
+
+  .bottombar { margin-bottom: 14px; }
+  .bottombar .btn {
+    background: var(--card); color: var(--ink);
+    border: 1px solid var(--line);
+    font-size: 0.95rem; font-weight: 600; letter-spacing: 0.1em; text-indent: 0.1em;
+  }
+  .bottombar .btn:active { background: var(--sky-deep); }
+
+  #notice {
+    display: none; text-align: center;
+    background: var(--sky-deep); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px; font-size: 0.85rem; margin-bottom: 16px;
+  }
+  footer { text-align: center; font-size: 0.7rem; color: var(--ink-dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>おつきみ</h1>
+  <p class="subtitle">月にいちど、おかねのお月見</p>
+</header>
+
+<div id="notice" role="status"></div>
+
+<div id="viewMain">
+<section class="card">
+  <h2>こんげつのおつきみ</h2>
+  <div class="month-row">
+    <div class="year-dial">
+      <button id="yearDown" type="button" aria-label="前の年へ">◀</button>
+      <span class="year-label" id="yearLabel" aria-live="polite"></span>
+      <button id="yearUp" type="button" aria-label="次の年へ">▶</button>
+    </div>
+    <select id="selMonth" aria-label="月"></select>
+  </div>
+  <div class="field">
+    <label for="inIncome">収入（合計）</label>
+    <div class="yen-wrap"><input type="text" id="inIncome" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+  </div>
+  <div class="field">
+    <label for="inExpense">支出（合計）</label>
+    <div class="yen-wrap"><input type="text" id="inExpense" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+  </div>
+  <button class="btn" id="btnSave" type="button">つける</button>
+</section>
+
+<section class="card" id="resultCard">
+  <div id="moonBox"></div>
+  <p class="result-month" id="resMonth"></p>
+  <p class="result-diff" id="resDiff"></p>
+  <p class="result-label" id="resLabel"></p>
+  <p class="result-detail" id="resDetail"></p>
+</section>
+</div>
+
+<div id="viewHistory" style="display:none">
+<section class="card">
+  <h2>これまでのつき</h2>
+  <div id="history"></div>
+</section>
+
+<section class="card">
+  <h2>ひかえ（バックアップ）</h2>
+  <div class="backup-row">
+    <button class="btn btn-sub" id="btnExport" type="button">書き出す</button>
+    <button class="btn btn-sub" id="btnImport" type="button">読み込む</button>
+  </div>
+  <input type="file" id="fileImport" accept=".json,application/json" hidden>
+  <p class="note">データはこの端末の中だけに保存されます。<br>たまに「書き出す」を押しておくと安心です。</p>
+</section>
+</div>
+
+<div class="bottombar">
+  <button class="btn" id="btnSwitchView" type="button">これまでのつきを見る</button>
+</div>
+
+<footer id="versionFoot">ver.1.0</footer>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "otsukimi_v1";
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- データ ---------- */
+  function emptyData() { return { version: 1, months: {} }; }
+
+  function isValidEntry(e) {
+    return e && typeof e === "object" &&
+      typeof e.income === "number" && isFinite(e.income) && e.income >= 0 &&
+      typeof e.expense === "number" && isFinite(e.expense) && e.expense >= 0;
+  }
+  function sanitize(raw) {
+    var data = emptyData();
+    if (!raw || typeof raw !== "object" || !raw.months || typeof raw.months !== "object") return null;
+    var ok = false, any = false;
+    for (var k in raw.months) {
+      if (!Object.prototype.hasOwnProperty.call(raw.months, k)) continue;
+      any = true;
+      if (/^\d{4}-\d{2}$/.test(k) && isValidEntry(raw.months[k])) {
+        data.months[k] = { income: Math.floor(raw.months[k].income), expense: Math.floor(raw.months[k].expense) };
+        ok = true;
+      }
+    }
+    if (any && !ok) return null;
+    return data;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return emptyData();
+      var data = sanitize(JSON.parse(raw));
+      if (!data) { notice("保存データが読めなかったため、新しく始めます。ひかえがあれば読み込めます。"); return emptyData(); }
+      return data;
+    } catch (e) {
+      notice("保存データが読めなかったため、新しく始めます。ひかえがあれば読み込めます。");
+      return emptyData();
+    }
+  }
+  function save(data) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      notice("この端末に保存できませんでした。「書き出す」でひかえを残しておいてください。");
+      return false;
+    }
+  }
+
+  var store = emptyData();
+
+  /* ---------- 月の描画（満ち欠け） ---------- */
+  // fullness: 1=満月 〜 0.35=三日月（下限。新月にはしない）
+  function fullness(income, expense) {
+    var diff = income - expense;
+    if (diff > 0) return 1;
+    if (diff === 0) return 0.8;
+    var base = Math.max(income, expense, 1);
+    var ratio = Math.min(1, Math.abs(diff) / base);
+    return Math.max(0.35, 0.75 - 0.4 * ratio);
+  }
+  var moonSeq = 0;
+  function moonSVG(f, size) {
+    var r = 40, c = 50;
+    var dx = 95 * f; // 満月ほど影が遠ざかる
+    var uid = "mc" + (++moonSeq);
+    return '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+      '<defs><clipPath id="' + uid + '"><circle cx="' + c + '" cy="' + c + '" r="' + r + '"/></clipPath></defs>' +
+      '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="#F2D98D"/>' +
+      '<g clip-path="url(#' + uid + ')">' +
+      '<circle cx="' + (c + dx) + '" cy="' + c + '" r="' + (r + 4) + '" fill="#16223C" fill-opacity="0.92"/>' +
+      '</g>' +
+      '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="rgba(245,239,225,0.25)" stroke-width="1"/>' +
+      '</svg>';
+  }
+
+  /* ---------- 表示ヘルパー ---------- */
+  function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+  function diffText(diff) { return (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff).toLocaleString("ja-JP") + "円"; }
+  function judgeText(diff) { return diff > 0 ? "黒字" : diff < 0 ? "赤字" : "ちょうど"; }
+  function monthLabel(key) {
+    var p = key.split("-");
+    return Number(p[0]) + "年" + Number(p[1]) + "月";
+  }
+  var noticeTimer = null;
+  function notice(msg) {
+    var el = $("notice");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = "block";
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function () { el.style.display = "none"; }, 6000);
+  }
+  function parseAmount(el) {
+    var digits = el.value.replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).replace(/[^\d]/g, "");
+    if (digits === "") return null;
+    return Math.min(999999999, parseInt(digits, 10));
+  }
+
+  /* ---------- 画面 ---------- */
+  // 年はダイヤル式（◀ ▶）。この先ずっと記録できるよう上限は遠くに置く
+  var curYear = new Date().getFullYear();
+  function setYear(y) {
+    curYear = Math.min(2100, Math.max(2000, y));
+    $("yearLabel").textContent = curYear + "年";
+  }
+
+  function initSelectors() {
+    var now = new Date();
+    var m, opt;
+    for (m = 1; m <= 12; m++) {
+      opt = document.createElement("option");
+      opt.value = (m < 10 ? "0" : "") + m; opt.textContent = m + "月";
+      $("selMonth").appendChild(opt);
+    }
+    // 既定は「前月」（月初に前月分をつける運用のため）
+    var prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    setYear(prev.getFullYear());
+    $("selMonth").value = (prev.getMonth() + 1 < 10 ? "0" : "") + (prev.getMonth() + 1);
+    $("yearDown").addEventListener("click", function () { setYear(curYear - 1); });
+    $("yearUp").addEventListener("click", function () { setYear(curYear + 1); });
+  }
+
+  function selectedKey() { return curYear + "-" + $("selMonth").value; }
+
+  function showResult(key) {
+    var e = store.months[key];
+    if (!e) { $("resultCard").style.display = "none"; return; }
+    var diff = e.income - e.expense;
+    $("moonBox").innerHTML = moonSVG(fullness(e.income, e.expense), 150);
+    $("resMonth").textContent = monthLabel(key);
+    $("resDiff").textContent = diffText(diff);
+    $("resLabel").textContent = judgeText(diff);
+    $("resDetail").textContent = "収入 " + yen(e.income) + "　支出 " + yen(e.expense);
+    $("resultCard").style.display = "block";
+  }
+
+  function renderHistory() {
+    var box = $("history");
+    box.innerHTML = "";
+    var keys = Object.keys(store.months).sort().reverse();
+    if (keys.length === 0) {
+      box.innerHTML = '<p class="empty">まだ記録はありません。空白の月があっても大丈夫です。</p>';
+      return;
+    }
+    keys.forEach(function (key) {
+      var e = store.months[key];
+      var diff = e.income - e.expense;
+      var row = document.createElement("div");
+      row.className = "h-row";
+      row.innerHTML =
+        '<div class="h-moon">' + moonSVG(fullness(e.income, e.expense), 34) + '</div>' +
+        '<div class="h-main">' +
+          '<div class="h-month">' + monthLabel(key) + '</div>' +
+          '<div class="h-diff">' + diffText(diff) + '　<span style="font-size:0.75rem;font-weight:600;color:var(--ink-dim)">' + judgeText(diff) + '</span></div>' +
+          '<div class="h-sub">収入 ' + yen(e.income) + '　支出 ' + yen(e.expense) + '</div>' +
+        '</div>' +
+        '<button class="h-del" type="button" aria-label="' + monthLabel(key) + 'の記録を消す">消す</button>';
+      row.addEventListener("click", function (ev) {
+        if (ev.target.classList.contains("h-del")) return;
+        var p = key.split("-");
+        setYear(Number(p[0]));
+        $("selMonth").value = p[1];
+        $("inIncome").value = String(e.income);
+        $("inExpense").value = String(e.expense);
+        showResult(key);
+        showView("main");
+      });
+      row.querySelector(".h-del").addEventListener("click", function () {
+        if (!window.confirm(monthLabel(key) + "の記録を消しますか？")) return;
+        delete store.months[key];
+        if (save(store)) notice(monthLabel(key) + "の記録を消しました。");
+        renderHistory();
+        $("resultCard").style.display = "none";
+      });
+      box.appendChild(row);
+    });
+  }
+
+  /* ---------- 画面切り替え（1枚目：入力／2枚目：これまでのつき） ---------- */
+  var currentView = "main";
+  function showView(name) {
+    currentView = name;
+    $("viewMain").style.display = name === "main" ? "block" : "none";
+    $("viewHistory").style.display = name === "history" ? "block" : "none";
+    $("btnSwitchView").textContent = name === "main" ? "これまでのつきを見る" : "入力にもどる";
+    $("versionFoot").style.display = name === "main" ? "block" : "none";
+    window.scrollTo(0, 0);
+  }
+  $("btnSwitchView").addEventListener("click", function () {
+    showView(currentView === "main" ? "history" : "main");
+  });
+
+  /* ---------- 操作 ---------- */
+  $("btnSave").addEventListener("click", function () {
+    var income = parseAmount($("inIncome"));
+    var expense = parseAmount($("inExpense"));
+    if (income === null && expense === null) {
+      notice("収入か支出のどちらかを入れてください。");
+      return;
+    }
+    var key = selectedKey();
+    store.months[key] = { income: income || 0, expense: expense || 0 };
+    save(store);
+    showResult(key);
+    renderHistory();
+  });
+
+  $("btnExport").addEventListener("click", function () {
+    try {
+      var blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      var d = new Date();
+      a.href = URL.createObjectURL(blob);
+      a.download = "otsukimi_hikae_" + d.getFullYear() + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) + (d.getDate() < 10 ? "0" : "") + d.getDate() + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      notice("ひかえを書き出しました。");
+    } catch (e) {
+      notice("書き出しに失敗しました。もう一度試してみてください。");
+    }
+  });
+
+  $("btnImport").addEventListener("click", function () { $("fileImport").click(); });
+  $("fileImport").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data = null;
+      try { data = sanitize(JSON.parse(String(reader.result))); } catch (e) { data = null; }
+      if (!data) { notice("このファイルは「おつきみ」のひかえとして読めませんでした。"); return; }
+      if (!window.confirm("いまの記録をこのひかえの内容に入れ替えます。よろしいですか？")) return;
+      store = data;
+      if (save(store)) notice("ひかえを読み込みました。");
+      renderHistory();
+      $("resultCard").style.display = "none";
+    };
+    reader.onerror = function () { notice("ファイルが読み込めませんでした。"); };
+    reader.readAsText(file);
+  });
+
+  /* ---------- 起動 ---------- */
+  try {
+    initSelectors();
+    store = load();
+    renderHistory();
+    var cur = selectedKey();
+    if (store.months[cur]) {
+      $("inIncome").value = String(store.months[cur].income);
+      $("inExpense").value = String(store.months[cur].expense);
+      showResult(cur);
+    }
+  } catch (e) {
+    document.body.innerHTML = '<p style="padding:40px 20px;text-align:center;font-family:sans-serif;color:#F5EFE1;background:#1C2B4A;min-height:100vh;">うまく起動できませんでした。開き直しても直らない場合は、そのままの状態で相談してください（データは端末内に残っています）。</p>';
+  }
+})();
+</script>
+</body>
+</html>
